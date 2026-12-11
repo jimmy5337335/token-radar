@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"></div>
+    <div>
+      <h1>Token Launch Radar</h1>
+      <p class="sub">Protocols with no token yet, ranked by what a launch would be worth — priced from the market's own multiples.</p>
+    </div>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<section class="stats" id="stats" aria-label="Snapshot summary"></section>
+
+<section class="panel model" aria-label="Value model">
+  <div class="panel-head">
+    <h2>How the value is derived</h2>
+    <span class="tag" id="model-version"></span>
+  </div>
+  <p class="formula">implied = TVL × peer multiple × momentum × maturity × breadth × launch prior</p>
+  <div class="factors">
+    <div><strong>Peer multiple</strong><span>Median market-cap / TVL of live-token protocols in the same category — the market's own price for a dollar of TVL in that business.</span></div>
+    <div><strong>Momentum</strong><span>1 + 0.35·tanh(7-day TVL change / 40). Growth counts, hype is dampened.</span></div>
+    <div><strong>Maturity</strong><span>0.55 + 0.45·(1 − e<sup>−age/540d</sup>). Protocols that survived earn more of their peer multiple.</span></div>
+    <div><strong>Breadth &amp; prior</strong><span>+2% per extra chain (max +12%); points-driven categories carry a small launch premium.</span></div>
+  </div>
+  <div class="sandbox">
+    <label>Peer multiple ×<output id="o-mult">1.00</output><input type="range" id="s-mult" min="50" max="200" value="100"></label>
+    <label>Momentum weight <output id="o-mom">1.00</output><input type="range" id="s-mom" min="0" max="200" value="100"></label>
+    <label>Maturity weight <output id="o-mat">1.00</output><input type="range" id="s-mat" min="0" max="200" value="100"></label>
+    <button id="s-reset" type="button">Reset model</button>
+    <span class="sandbox-note">Move a slider and the whole board re-ranks. The shipped board.json uses the neutral settings.</span>
+  </div>
+</section>
+
+<section class="panel" aria-label="Filters">
+  <div class="filters">
+    <input type="search" id="f-search" placeholder="Search protocol or slug…" aria-label="Search">
+    <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="f-chain" aria-label="Chain"><option value="">All chains</option></select>
+    <select id="f-sort" aria-label="Sort by">
+      <option value="implied">Sort: implied value</option>
+      <option value="tvl">Sort: TVL</option>
+      <option value="momentum">Sort: momentum</option>
+      <option value="confidence">Sort: confidence</option>
+    </select>
+    <label class="check"><input type="checkbox" id="f-watch"> Watchlist only</label>
+    <span class="count" id="f-count"></span>
+  </div>
+</section>
+
+<section class="panel compare" id="compare" hidden aria-label="Pinned comparison">
+  <div class="panel-head"><h2>Pinned for comparison</h2><button id="compare-clear" type="button">Clear pins</button></div>
+  <div class="compare-grid" id="compare-grid"></div>
+</section>
+
+<main class="panel board" aria-label="Ranked board">
+  <table>
+    <thead><tr>
+      <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+      <th class="num">TVL</th><th class="num">7d</th><th class="num">Implied launch value</th>
+      <th>Value band</th><th class="num">Conf.</th><th aria-label="Pin"></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="empty" id="empty" hidden>No protocol matches these filters. Loosen one and the board refills.</p>
+</main>
+
+<section class="panel" aria-label="Live-token reference">
+  <div class="panel-head"><h2>The market's own yardstick</h2><span class="tag">live tokens, for reference</span></div>
+  <p class="note">These protocols already trade. Their market-cap / TVL ratios are the peer multiples the board is priced from — shown so every implied value can be checked against a real price.</p>
+  <div class="live-grid" id="live"></div>
+</section>
+
+<section class="panel method" aria-label="Method and limits">
+  <h2>Method, coverage and limits</h2>
+  <div class="method-grid">
+    <div><strong>Coverage</strong><p id="m-coverage"></p></div>
+    <div><strong>What counts as pre-token</strong><p>No market cap, no CoinGecko id and no symbol in the snapshot — and not a wrapped, staked or bridged product of a token that already trades, not an exchange, not a versioned pool of another protocol.</p></div>
+    <div><strong>Value band</strong><p>Each row's band re-prices its TVL at the 25th and 75th percentile peer multiple of its category. A wide band means the category's live tokens disagree about what TVL is worth.</p></div>
+    <div><strong>Confidence</strong><p>Evidence behind the row: how many live peers set its multiple, whether its age and 7-day change are recorded, and how many chains it runs on. Low confidence rows are early, not necessarily bad.</p></div>
+    <div><strong>Farm plans</strong><p>Derived from each protocol's own category, chains, TVL and age — never from a hand-written list. Capital scales with implied value; hold time lengthens for younger protocols. Farming carries smart-contract and points-dilution risk; a plan is a starting point, not advice.</p></div>
+    <div><strong>Limits</strong><p>One sealed snapshot: no revenue, no points-program terms, no team or funding data. Implied value is this entry's claim, priced from peer multiples — a protocol may never launch a token, and a launch may price far from its band.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p id="foot-source"></p>
+  <p>Built for the make.fun “Build the best token launch radar” bounty. Static page: no network, no tracking — every figure comes from the sealed snapshot in data.js.</p>
+</footer>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Protocol detail">
+  <button class="drawer-close" id="drawer-close" type="button" aria-label="Close detail">×</button>
+  <div id="drawer-body"></div>
+</aside>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
